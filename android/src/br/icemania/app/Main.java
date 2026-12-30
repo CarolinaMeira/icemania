@@ -8,14 +8,14 @@ import java.io.*;
 import java.util.*;
 public class Main extends Activity {
   static final String BASE = "https://appassets.androidplatform.net/";
-  static final String NOVIDADES = "https://raw.githubusercontent.com/CarolinaMeira/icemania/main/app/";
-  WebView w; Atualizador at; volatile byte[] pagina; long ultima; volatile boolean buscando; volatile String recebido;
+  static String NOVIDADES = "https://raw.githubusercontent.com/CarolinaMeira/icemania/main/app/";
+  WebView w; Atualizador at; volatile byte[] pagina; long ultima; volatile boolean buscando; volatile String recebido; volatile int mostrando; int embutida;
   ValueCallback<Uri[]> escolha;
   WebResourceResponse vazio() { return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String,String>(), new ByteArrayInputStream(new byte[0])); }
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     int v = 0; try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { }
-    at = new Atualizador(new File(getFilesDir(), "site"), NOVIDADES, v);
+    embutida = v; at = new Atualizador(new File(getFilesDir(), "site"), NOVIDADES, v);
     w = new WebView(this); w.setBackgroundColor(0xffbd1022);
     WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setTextZoom(100);
     w.addJavascriptInterface(new Ponte(), "Celular");
@@ -43,8 +43,8 @@ public class Main extends Activity {
     abrir();
   }
   void abrir() {
-    pagina = null;
-    try { File f = at.escolher(); if (f != null) pagina = Atualizador.ler(new FileInputStream(f)); } catch (IOException e) { }
+    pagina = null; mostrando = embutida;
+    try { File f = at.escolher(); if (f != null) { pagina = Atualizador.ler(new FileInputStream(f)); mostrando = at.baixada(); } } catch (IOException e) { }
     w.loadUrl(BASE + "index.html");
   }
   /** Arquivo aberto ou compartilhado pelo WhatsApp. A pagina confere e pede confirmacao. */
@@ -62,13 +62,16 @@ public class Main extends Activity {
     } }.start();
   }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); abrirArquivo(i); }
-  void procurar() {
-    if (buscando || System.currentTimeMillis() - ultima < 600000) return;
+  /** Avisa a pagina sempre que ha uma versao baixada mais nova do que a que esta na tela. */
+  void avisarNova() { if (at.baixada() > mostrando) runOnUiThread(new Runnable() { public void run() { w.evaluateJavascript("window.novaVersao&&window.novaVersao()", null); } }); }
+  void responder(final int r) { runOnUiThread(new Runnable() { public void run() { w.evaluateJavascript("window.resultadoAtualizacao&&window.resultadoAtualizacao(" + r + ")", null); } }); }
+  void procurar(final boolean agora) {
+    if (buscando) return;
+    if (!agora && System.currentTimeMillis() - ultima < 60000) { avisarNova(); return; }
     buscando = true;
     new Thread() { public void run() {
-      try { final boolean nova = at.buscar(); ultima = System.currentTimeMillis();
-        if (nova) runOnUiThread(new Runnable() { public void run() { w.evaluateJavascript("window.novaVersao&&window.novaVersao()", null); } });
-      } catch (Exception e) { /* sem internet: tenta na proxima vez */ }
+      try { at.buscar(); ultima = System.currentTimeMillis(); if (agora) responder(at.baixada() > mostrando ? 1 : 0); else avisarNova();
+      } catch (Exception e) { if (agora) responder(-1); else avisarNova(); }
       buscando = false;
     } }.start();
   }
@@ -79,7 +82,7 @@ public class Main extends Activity {
   @Override public void onBackPressed() {
     w.evaluateJavascript("!!(window.voltar&&window.voltar())", new ValueCallback<String>() { public void onReceiveValue(String s) { if (!"true".equals(s)) moveTaskToBack(true); } });
   }
-  @Override protected void onResume() { super.onResume(); w.onResume(); permissao(); procurar(); }
+  @Override protected void onResume() { super.onResume(); w.onResume(); permissao(); procurar(false); }
   @Override protected void onPause() { super.onPause(); w.onPause(); }
   void mandar(final Intent i) { runOnUiThread(new Runnable() { public void run() { try { startActivity(Intent.createChooser(i, "Mandar")); } catch (ActivityNotFoundException e) { } } }); }
   File copia() { File d = new File(getFilesDir(), "copia"); d.mkdirs(); return new File(d, "dados.json"); }
@@ -129,6 +132,7 @@ public class Main extends Activity {
     }
     @JavascriptInterface public String pegarArquivo() { String t = recebido; recebido = null; return t; }
     @JavascriptInterface public void pronto() { at.pronto(); }
+    @JavascriptInterface public void atualizarAgora() { procurar(true); }
     @JavascriptInterface public void recarregar() { runOnUiThread(new Runnable() { public void run() { abrir(); } }); }
   }
 }
