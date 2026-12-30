@@ -1,0 +1,7 @@
+android/chave.jks
+android/senha.txt
+android/out/
+android/assets/
+*.apk
+*.zip
+exemplos-posts.png
