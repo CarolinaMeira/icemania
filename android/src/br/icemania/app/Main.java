@@ -116,6 +116,11 @@ public class Main extends Activity {
       if (!u.matches("https://(www\\.instagram\\.com|wa\\.me)/[A-Za-z0-9._/]*")) return;
       runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (ActivityNotFoundException e) { } } });
     }
+    @JavascriptInterface public void abrirZap(String numero, String texto) {
+      if (!numero.matches("\\d{10,15}")) return;
+      final Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + numero + "?text=" + Uri.encode(texto)));
+      runOnUiThread(new Runnable() { public void run() { try { startActivity(i); } catch (ActivityNotFoundException e) { } } });
+    }
     @JavascriptInterface public String pegarArquivo() { String t = recebido; recebido = null; return t; }
     @JavascriptInterface public void pronto() { at.pronto(); }
     @JavascriptInterface public void recarregar() { runOnUiThread(new Runnable() { public void run() { abrir(); } }); }
