@@ -8,10 +8,10 @@ import java.io.*;
 public class Arquivo extends ContentProvider {
   static File pasta(Context c) { File d = new File(c.getCacheDir(), "mandar"); d.mkdirs(); return d; }
   static Uri uri(Context c, String n) { return Uri.parse("content://br.icemania.app.arquivo/" + n); }
-  File f(Uri u) throws FileNotFoundException { String n = u.getLastPathSegment(); if (n == null || !n.matches("icemania-[a-z0-9-]+\\.(json|jpg)")) throw new FileNotFoundException(); return new File(pasta(getContext()), n); }
+  File f(Uri u) throws FileNotFoundException { String n = u.getLastPathSegment(); if (n == null || !n.matches("icemania-[a-z0-9-]+\\.(json|jpg|pdf)")) throw new FileNotFoundException(); return new File(pasta(getContext()), n); }
   @Override public boolean onCreate() { return true; }
   @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException { return ParcelFileDescriptor.open(f(u), ParcelFileDescriptor.MODE_READ_ONLY); }
-  @Override public String getType(Uri u) { return u.toString().endsWith(".jpg") ? "image/jpeg" : "application/json"; }
+  @Override public String getType(Uri u) { return u.toString().endsWith(".pdf") ? "application/pdf" : u.toString().endsWith(".jpg") ? "image/jpeg" : "application/json"; }
   @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
     if (p == null) p = new String[]{"_display_name", "_size"};
     MatrixCursor c = new MatrixCursor(p); Object[] l = new Object[p.length];

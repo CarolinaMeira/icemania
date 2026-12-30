@@ -116,6 +116,12 @@ public class Main extends Activity {
       if (!u.matches("https://(www\\.instagram\\.com|wa\\.me)/[A-Za-z0-9._/]*")) return;
       runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (ActivityNotFoundException e) { } } });
     }
+    @JavascriptInterface public boolean mandarPdf(String b64, boolean ver) {
+      String n = "icemania-cardapio.pdf";
+      try { Atualizador.gravar(new File(Arquivo.pasta(Main.this), n), android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); } catch (Exception e) { return false; }
+      Uri u = Arquivo.uri(Main.this, n); Intent i = ver ? new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf") : new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u);
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", u)); mandar(i); return true;
+    }
     @JavascriptInterface public void abrirZap(String numero, String texto) {
       if (!numero.matches("\\d{10,15}")) return;
       final Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + numero + "?text=" + Uri.encode(texto)));
