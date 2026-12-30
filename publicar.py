@@ -2,9 +2,9 @@
 import base64,hashlib,os,re
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 b=lambda p,m:f'data:{m};base64,'+base64.b64encode(open(p,'rb').read()).decode()
-s=open('web/index.html').read();v=re.search(r'const VERSAO=(\d+)',s)[1]
+s=open('web/index.html').read().replace('@@POSTS@@',open('web/posts.js').read());v=re.search(r'const VERSAO=(\d+)',s)[1]
 J=lambda s:s.replace('@@FONT@@',b('web/figtree.woff2','font/woff2')).replace('@@LOGO@@',b('web/logo.jpg','image/jpeg')).encode()
-s=J(s);os.makedirs('pedir',exist_ok=True);open('pedir/index.html','wb').write(J(open('web/pedir.html').read()))
+s=J(s);K=open('web/posts.js').read();K=K[K.index('// <desenhos>'):K.index('// </desenhos>')];os.makedirs('pedir',exist_ok=True);open('pedir/index.html','wb').write(J(open('web/pedir.html').read()).replace(b'@@ARTE@@',K.encode()))
 for d in('android/assets','app'):
     os.makedirs(d,exist_ok=True);open(d+'/index.html','wb').write(s)
 open('app/versao.txt','w').write(f'{v} {hashlib.sha256(s).hexdigest()}\n');print('versao',v)
