@@ -6,11 +6,11 @@ function folhas(){const gs=[...new Set(naCarta().map(p=>p.cat||""))].sort((a,b)=
  if(ad.length){cabe(92+60);P.at(-1).push({t:"g",y,x:"Adicionais"});y+=88;for(let i=0;i<ad.length;i+=2){cabe(58);[ad[i],ad[i+1]].forEach((a,n)=>a&&P.at(-1).push({t:"a",y,x:60+n*570,p:a}));y+=58}}
  return P}
 async function imgP(p){const f=p.foto&&FO.find(f=>f.id==p.foto);if(!f)return null;return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=f.u})}
-async function folha(cv,L,n,tot,F,esc_=1){const lg=await logoI(),[,fd,tx,fm,lf]=COR[F.cor]||COR.vermelho,W=CW*esc_;try{await Promise.all([900,800,700,600].map(p=>document.fonts.load(p+" 40px Fig")))}catch{}
+async function folha(cv,L,n,tot,F,esc_=1){const lg=await logoI(),[,fd,tx,fm,lf]=corP(F,"vermelho"),W=CW*esc_;try{await Promise.all([900,800,700,600].map(p=>document.fonts.load(p+" 40px Fig")))}catch{}
  const im=new Map();for(const o of L)if(o.t=="p")im.set(o.p.id,await imgP(o.p));cv.width=W;cv.height=CH*esc_;const c=cv.getContext("2d");c.scale(esc_,esc_);c.fillStyle="#ffffff";c.fillRect(0,0,CW,CH);
  const top=n?130:330;c.save();c.beginPath();c.rect(0,0,CW,top);c.clip();c.fillStyle=fd;c.fillRect(0,0,CW,top);estampa(c,600,.16);c.drawImage(ESTP[600],1080,0,160,600,1080,0,160,600);if(!n){bola(c,1010,300,250,fm);arte(c,"copo",925,205,.62,-.08);arte(c,"massa",1075,190,.66,.08)}c.restore();
  if(n){logoEm(c,lg,96,65,44);c.fillStyle=tx;fnt(c,900,52);c.fillText((F.ct||"Cardápio").slice(0,30),165,84)}else{logoEm(c,lg,165,165,112);c.fillStyle=tx;bloco(c,F.ct||"Cardápio",315,F.cs===""?100:78,430,150,100,900);if(F.cs!=="")bloco(c,F.cs||"Fabricação própria desde 2013",318,205,400,80,34,600,{lh:1.2})}
- const cor=fd=="#ffffff"||fd=="#ffe100"||fd=="#f9a9c6"?"#bd1022":fd;
+ const cor=[fd,fm].find(x=>contr(x,"#ffffff")>4.5)||"#bd1022";
  for(const o of L){if(o.t=="g"){fnt(c,900,46);const w=c.measureText(o.x).width+64;cx(c,60,o.y,w,68,22,cor);c.fillStyle="#ffffff";c.fillText(o.x,92,o.y+50);c.fillStyle="#ece4e4";c.fillRect(60+w+22,o.y+32,CW-120-w-22,4);continue}
   const p=o.p;if(o.t=="a"){c.fillStyle="#211a1b";let f=33;while(fnt(c,600,f),c.measureText(p.nome).width>350&&f>20)f--;c.fillText(p.nome,o.x,o.y+38);const v=p.gr?"Grátis":"+ "+R(p.preco);fnt(c,800,33);c.fillStyle=cor;c.fillText(v,o.x+530-c.measureText(v).width,o.y+38);c.fillStyle="#f0eaea";c.fillRect(o.x,o.y+54,530,2);continue}
   const i=im.get(p.id);c.save();c.beginPath();c.roundRect(o.x,o.y,150,150,28);c.clip();c.fillStyle="#fff1a8";c.fillRect(o.x,o.y,150,150);if(i){const k=Math.max(150/i.width,150/i.height);c.drawImage(i,o.x+75-i.width*k/2,o.y+75-i.height*k/2,i.width*k,i.height*k)}else arte(c,arteDe(p.nome),o.x+75,o.y+(arteDe(p.nome)=="barca"?82:80),arteDe(p.nome)=="barca"?.27:.24);c.restore();
