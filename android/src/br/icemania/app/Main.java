@@ -115,6 +115,33 @@ public class Main extends Activity {
       Uri u = Arquivo.uri(Main.this, n); Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, texto).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       i.setClipData(ClipData.newRawUri("", u)); mandar(i); return true;
     }
+    /** Carrossel: as imagens chegam uma por uma e depois vao todas juntas. */
+    final ArrayList<Uri> juntas = new ArrayList<Uri>();
+    @JavascriptInterface public synchronized boolean juntarImagem(String b64, int i) {
+      if (i == 0) juntas.clear(); if (juntas.size() >= 10) return false; String n = "icemania-carrossel-" + System.currentTimeMillis() + "-" + i + ".jpg";
+      try { Atualizador.gravar(new File(Arquivo.pasta(Main.this), n), android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); } catch (Exception e) { return false; }
+      juntas.add(Arquivo.uri(Main.this, n)); return true;
+    }
+    @JavascriptInterface public synchronized boolean mandarJuntas(final String texto) {
+      if (juntas.isEmpty()) return false;
+      runOnUiThread(new Runnable() { public void run() { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Legenda", texto)); } });
+      ArrayList<Uri> l = new ArrayList<Uri>(juntas); Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM, l).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      ClipData c = ClipData.newRawUri("", l.get(0)); for (int k = 1; k < l.size(); k++) c.addItem(new ClipData.Item(l.get(k))); i.setClipData(c); mandar(i); return true;
+    }
+    @JavascriptInterface public String salvarImagem(String b64) { return salvar(b64, ".jpg", "image/jpeg", android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI); }
+    @JavascriptInterface public String salvarVideo(String b64) { return salvar(b64, ".mp4", "video/mp4", android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI); }
+    /** Salva na galeria, no album Ice Mania. Devolve ok, permissao (so no Android 9 ou mais antigo) ou erro. */
+    String salvar(String b64, String fim, String tipo, Uri base) {
+      String n = "icemania-post-" + System.currentTimeMillis() + fim; Uri u = null; boolean novo = android.os.Build.VERSION.SDK_INT >= 29;
+      if (!novo && checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") != android.content.pm.PackageManager.PERMISSION_GRANTED) { runOnUiThread(new Runnable() { public void run() { requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 3); } }); return "permissao"; }
+      try { byte[] b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+        if (!novo) { File d = new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES), "Ice Mania"); d.mkdirs(); File f = new File(d, n); Atualizador.gravar(f, b); android.media.MediaScannerConnection.scanFile(Main.this, new String[]{f.getPath()}, new String[]{tipo}, null); return "ok"; }
+        ContentValues v = new ContentValues(); v.put("_display_name", n); v.put("mime_type", tipo); v.put("relative_path", "Pictures/Ice Mania"); v.put("is_pending", 1);
+        u = getContentResolver().insert(base, v); if (u == null) return "erro";
+        OutputStream o = getContentResolver().openOutputStream(u); try { o.write(b); } finally { o.close(); }
+        v.clear(); v.put("is_pending", 0); getContentResolver().update(u, v, null, null); return "ok";
+      } catch (Exception e) { try { if (u != null) getContentResolver().delete(u, null, null); } catch (Exception x) { } return "erro"; }
+    }
     @JavascriptInterface public void abrirLink(final String u) {
       if (!u.matches("https://(www\\.instagram\\.com|wa\\.me)/[A-Za-z0-9._/]*")) return;
       runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (ActivityNotFoundException e) { } } });
